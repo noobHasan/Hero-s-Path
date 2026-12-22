@@ -6,11 +6,17 @@ public class GameTimer : MonoBehaviour
     public TextMeshProUGUI timerText;
     public float startTime = 60f;
 
-    private float currentTime;
+    public static GameTimer instance;
+    public float currentTime;
+    private int lastSecond;
     private bool timerStarted;
 
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    void Awake()
+    {
+        instance = this;
+    }
+
     void Start()
     {
         currentTime = startTime;
@@ -41,12 +47,25 @@ public class GameTimer : MonoBehaviour
 
     public void UpdateTimerUI()
     {
-        timerText.text = "Timer: " + Mathf.CeilToInt(currentTime);
+        int second = Mathf.CeilToInt(currentTime);
+        timerText.text = "Time: " + second;
+        timerText.color = second <= 10 ? Color.red : Color.white;
+        if (timerStarted && second <= 5 && second > 0 && second != lastSecond && AudioManager.instance)
+            AudioManager.instance.Play("tick");
+        lastSecond = second;
+    }
+
+    // Day 22 : the clock power-up calls this
+    public void AddTime(float seconds)
+    {
+        currentTime += seconds;
+        startTime = Mathf.Max(startTime, currentTime);
+        UpdateTimerUI();
     }
 
     bool IsPlayerInput()
     {
-        return Input.GetAxisRaw("Horizontal") != 0 || Input.GetAxisRaw("Vertical") != 0 || Input.GetButtonDown("Jump");
+        return PlayerController.botMove.HasValue || Input.GetAxisRaw("Horizontal") != 0 || Input.GetAxisRaw("Vertical") != 0 || Input.GetButtonDown("Jump");
     }
 
     public void TimerEnded()
